@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditIQ — Enterprise Audit Management</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay hidden">
+  <div class="loading-content">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Analyzing audit data<span class="loading-dots"></span></div>
+    <div class="loading-sub">Running compliance checks & generating insights</div>
+  </div>
+</div>
+
+<!-- App Shell -->
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+          </svg>
+        </div>
+        <span class="logo-text">AuditIQ</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">MAIN</div>
+      <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+          </svg>
+        </span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-page="companies" onclick="navigate('companies')">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </span>
+        <span class="nav-label">Companies</span>
+        <span class="nav-badge" id="companiesBadge">0</span>
+      </a>
+      <a class="nav-item" data-page="newAudit" onclick="navigate('newAudit')">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+        </span>
+        <span class="nav-label">New Audit</span>
+      </a>
+
+      <div class="nav-section-label">ANALYTICS</div>
+      <a class="nav-item" data-page="currentAudit" onclick="navigate('currentAudit')" id="navCurrentAudit">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </span>
+        <span class="nav-label">Current Audit</span>
+      </a>
+      <a class="nav-item" data-page="reports" onclick="navigate('reports')">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/><polyline points="22 20 2 20"/>
+          </svg>
+        </span>
+        <span class="nav-label">Reports</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+        <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+        <span class="nav-label">Dark Mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content" id="mainContent">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        <div class="page-breadcrumb" id="pageBreadcrumb">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-stats" id="topbarStats">
+          <span class="stat-pill" id="tpAudits">0 Audits</span>
+          <span class="stat-pill green" id="tpAvgScore">— Avg Score</span>
+        </div>
+        <button class="btn-primary-sm" onclick="navigate('newAudit')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          New Audit
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== PAGE: DASHBOARD ===== -->
+    <section class="page" id="page-dashboard">
+      <div class="page-inner">
+        <!-- Empty State -->
+        <div id="dashboardEmpty" class="empty-state">
+          <div class="empty-icon">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+          </div>
+          <h2>No audit data available</h2>
+          <p>Add a new audit to start tracking compliance, performance, and risk across your organization.</p>
+          <button class="btn-primary" onclick="navigate('newAudit')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add New Audit
+          </button>
+        </div>
+
+        <!-- Dashboard Content (shown when data exists) -->
+        <div id="dashboardContent" class="hidden">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Overview</h1>
+              <p class="section-sub">Enterprise audit performance summary</p>
+            </div>
+          </div>
+
+          <!-- Summary KPIs -->
+          <div class="kpi-row" id="dashKpiRow"></div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid-2" style="margin-top:28px">
+            <div class="card">
+              <div class="card-header"><span class="card-title">Audit Score Distribution</span></div>
+              <div class="chart-wrap"><canvas id="dashScoreChart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">Risk Level Breakdown</span></div>
+              <div class="chart-wrap"><canvas id="dashRiskChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Recent Audits Table -->
+          <div class="card" style="margin-top:24px">
+            <div class="card-header">
+              <span class="card-title">Recent Audits</span>
+              <button class="btn-ghost" onclick="navigate('companies')">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="dashRecentTable">
+                <thead><tr>
+                  <th>Company</th><th>Industry</th><th>Audit Type</th>
+                  <th>Score</th><th>Risk</th><th>Auditor</th><th>Action</th>
+                </tr></thead>
+                <tbody id="dashRecentBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: COMPANIES ===== -->
+    <section class="page hidden" id="page-companies">
+      <div class="page-inner">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Companies</h1>
+            <p class="section-sub">All audited organizations</p>
+          </div>
+          <button class="btn-primary" onclick="navigate('newAudit')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Audit
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="companySearch" placeholder="Search companies..." oninput="filterCompanies()">
+          </div>
+          <select id="filterIndustry" onchange="filterCompanies()" class="filter-select">
+            <option value="">All Industries</option>
+          </select>
+          <select id="filterRisk" onchange="filterCompanies()" class="filter-select">
+            <option value="">All Risk Levels</option>
+            <option value="Low">Low Risk</option>
+            <option value="Medium">Medium Risk</option>
+            <option value="High">High Risk</option>
+            <option value="Critical">Critical Risk</option>
+          </select>
+          <select id="filterAuditType" onchange="filterCompanies()" class="filter-select">
+            <option value="">All Audit Types</option>
+          </select>
+        </div>
+
+        <div id="companiesEmpty" class="empty-state hidden">
+          <div class="empty-icon">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <h2>No companies found</h2>
+          <p>Try adjusting your filters or add a new audit.</p>
+        </div>
+
+        <div class="companies-grid" id="companiesGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: NEW AUDIT ===== -->
+    <section class="page hidden" id="page-newAudit">
+      <div class="page-inner">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">New Audit</h1>
+            <p class="section-sub">Submit a new audit for analysis</p>
+          </div>
+        </div>
+
+        <div class="form-layout">
+          <form id="auditForm" onsubmit="submitAudit(event)">
+
+            <!-- Company Info -->
+            <div class="form-card">
+              <div class="form-section-header">
+                <div class="form-section-icon blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                  </svg>
+                </div>
+                <span>Company Information</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Company Name <span class="req">*</span></label>
+                  <input type="text" id="companyName" placeholder="e.g. Apex Technologies Ltd." required>
+                </div>
+                <div class="form-group">
+                  <label>Location <span class="req">*</span></label>
+                  <input type="text" id="companyLocation" placeholder="e.g. New York, USA" required>
+                </div>
+                <div class="form-group">
+                  <label>Industry <span class="req">*</span></label>
+                  <select id="companyIndustry" required>
+                    <option value="">Select industry...</option>
+                    <option>Technology</option><option>Finance</option><option>Healthcare</option>
+                    <option>Manufacturing</option><option>Retail</option><option>Energy</option>
+                    <option>Logistics</option><option>Education</option><option>Government</option>
+                    <option>Real Estate</option><option>Telecommunications</option><option>Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Audit Type <span class="req">*</span></label>
+                  <select id="auditType" required>
+                    <option value="">Select type...</option>
+                    <option>Financial</option><option>Operational</option><option>Compliance</option>
+                    <option>IT/Security</option><option>Environmental</option><option>Quality</option>
+                    <option>Internal</option><option>External</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auditor Info -->
+            <div class="form-card">
+              <div class="form-section-header">
+                <div class="form-section-icon green">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </div>
+                <span>Auditor Details</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Auditor Name <span class="req">*</span></label>
+                  <input type="text" id="auditorName" placeholder="e.g. Sarah Johnson" required>
+                </div>
+                <div class="form-group">
+                  <label>Role / Designation <span class="req">*</span></label>
+                  <input type="text" id="auditorRole" placeholder="e.g. Senior Compliance Auditor" required>
+                </div>
+                <div class="form-group">
+                  <label>Audit Date <span class="req">*</span></label>
+                  <input type="date" id="auditDate" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data Upload -->
+            <div class="form-card">
+              <div class="form-section-header">
+                <div class="form-section-icon yellow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <span>Dataset Upload</span>
+              </div>
+
+              <div class="upload-zone" id="uploadZone" onclick="document.getElementById('dataFile').click()"
+                   ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+                <div class="upload-icon">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <p class="upload-primary">Drop your CSV or JSON file here</p>
+                <p class="upload-secondary">or click to browse · Max 10MB</p>
+                <div class="upload-file-name hidden" id="uploadFileName"></div>
+              </div>
+              <input type="file" id="dataFile" accept=".csv,.json" style="display:none" onchange="handleFileSelect(event)">
+
+              <div class="form-note">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <span>Upload a CSV or JSON with your operational data. Missing fields will be estimated and marked accordingly. <a href="#" onclick="showSampleFormat(event)">View sample format</a></span>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-ghost" onclick="resetForm()">Reset</button>
+              <button type="submit" class="btn-primary btn-large">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                Generate Audit
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Sample Format Modal -->
+        <div class="modal hidden" id="sampleModal">
+          <div class="modal-backdrop" onclick="closeSampleModal()"></div>
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3>Sample Data Format</h3>
+              <button onclick="closeSampleModal()" class="modal-close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <div class="modal-body">
+              <p class="modal-desc">Your dataset should contain some or all of these fields:</p>
+              <pre class="code-block" id="sampleFormatCode"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: CURRENT AUDIT (COMPANY DASHBOARD) ===== -->
+    <section class="page hidden" id="page-currentAudit">
+      <div id="currentAuditEmpty" class="page-inner">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+          <h2>No audit selected</h2>
+          <p>Select a company from the Companies page to view its detailed audit dashboard.</p>
+          <button class="btn-primary" onclick="navigate('companies')">Browse Companies</button>
+        </div>
+      </div>
+
+      <div id="currentAuditContent" class="hidden">
+        <div class="page-inner">
+          <!-- Company Header -->
+          <div class="company-header" id="companyHeader"></div>
+
+          <!-- Tab Navigation -->
+          <div class="tab-nav" id="auditTabNav">
+            <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-btn" data-tab="performance" onclick="switchTab('performance')">Performance</button>
+            <button class="tab-btn" data-tab="compliance" onclick="switchTab('compliance')">Compliance</button>
+            <button class="tab-btn" data-tab="security" onclick="switchTab('security')">Security & Risk</button>
+            <button class="tab-btn" data-tab="operations" onclick="switchTab('operations')">Operations</button>
+            <button class="tab-btn" data-tab="insights" onclick="switchTab('insights')">Insights</button>
+          </div>
+
+          <!-- TAB: OVERVIEW -->
+          <div class="tab-content active" id="tab-overview">
+            <div class="kpi-row" id="auditKpiRow"></div>
+            <div class="charts-grid-2" style="margin-top:24px">
+              <div class="card">
+                <div class="card-header"><span class="card-title">Score Components</span></div>
+                <div class="chart-wrap"><canvas id="overviewRadar"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">KPI Gauges</span></div>
+                <div class="gauge-grid" id="gaugeGrid"></div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:24px" id="overviewEstimatedCard"></div>
+          </div>
+
+          <!-- TAB: PERFORMANCE -->
+          <div class="tab-content hidden" id="tab-performance">
+            <div class="kpi-row" id="perfKpiRow"></div>
+            <div class="charts-grid-2" style="margin-top:24px">
+              <div class="card">
+                <div class="card-header"><span class="card-title">Efficiency vs Downtime vs Output</span><span class="card-badge" id="perfTrendBadge"></span></div>
+                <div class="chart-wrap"><canvas id="perfLineChart"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Planned vs Actual Output</span></div>
+                <div class="chart-wrap"><canvas id="perfBarChart"></canvas></div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:24px">
+              <div class="card-header"><span class="card-title">Performance Radar</span></div>
+              <div class="chart-wrap chart-wrap-sm"><canvas id="perfRadarChart"></canvas></div>
+            </div>
+            <div class="breakdown-grid" id="perfBreakdown" style="margin-top:24px"></div>
+          </div>
+
+          <!-- TAB: COMPLIANCE -->
+          <div class="tab-content hidden" id="tab-compliance">
+            <div class="charts-grid-3" style="margin-top:8px">
+              <div class="card">
+                <div class="card-header"><span class="card-title">Compliance Status</span></div>
+                <div class="chart-wrap"><canvas id="compliancePieChart"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Standards Coverage</span></div>
+                <div class="chart-wrap"><canvas id="complianceDonutChart"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Audit Frequency</span></div>
+                <div class="chart-wrap"><canvas id="complianceBarChart"></canvas></div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:24px" id="complianceGapsCard"></div>
+          </div>
+
+          <!-- TAB: SECURITY & RISK -->
+          <div class="tab-content hidden" id="tab-security">
+            <div class="charts-grid-3" style="margin-top:8px">
+              <div class="card">
+                <div class="card-header"><span class="card-title">Risk Distribution</span></div>
+                <div class="chart-wrap"><canvas id="secRiskPie"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Incident Trend</span></div>
+                <div class="chart-wrap"><canvas id="secIncidentLine"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Security Controls</span></div>
+                <div class="chart-wrap"><canvas id="secControlsBar"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: OPERATIONS -->
+          <div class="tab-content hidden" id="tab-operations">
+            <div class="charts-grid-2" style="margin-top:8px">
+              <div class="card">
+                <div class="card-header"><span class="card-title">Operational Metrics</span></div>
+                <div class="chart-wrap"><canvas id="opsMetricsBar"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Downtime Trend</span></div>
+                <div class="chart-wrap"><canvas id="opsDowntimeLine"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: INSIGHTS -->
+          <div class="tab-content hidden" id="tab-insights">
+            <div id="insightsContent"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: REPORTS ===== -->
+    <section class="page hidden" id="page-reports">
+      <div class="page-inner">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Audit Reports</h1>
+            <p class="section-sub">Generate and export detailed reports</p>
+          </div>
+        </div>
+
+        <div id="reportsEmpty" class="empty-state">
+          <div class="empty-icon">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/><polyline points="22 20 2 20"/>
+            </svg>
+          </div>
+          <h2>No reports available</h2>
+          <p>Add audits to generate detailed reports.</p>
+          <button class="btn-primary" onclick="navigate('newAudit')">Start Audit</button>
+        </div>
+
+        <div class="reports-list" id="reportsList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Report Modal -->
+<div class="modal hidden" id="reportModal">
+  <div class="modal-backdrop" onclick="closeReportModal()"></div>
+  <div class="modal-box modal-large">
+    <div class="modal-header">
+      <h3 id="reportModalTitle">Audit Report</h3>
+      <div class="modal-header-actions">
+        <button class="btn-primary-sm" onclick="downloadPDF()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export PDF
+        </button>
+        <button onclick="closeReportModal()" class="modal-close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body" id="reportModalBody"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
